@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Справочник домашней аптечки</title>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --surface: #ffffff;
+    --surface-soft: #f8fafc;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --border: #e2e8f0;
+    --accent: #0f766e;
+    --radius: 14px;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 16px 14px 54px; }
+  .hero {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 20px; box-shadow: var(--shadow); margin-bottom: 14px;
+  }
+  .hero-top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .hero-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .hero h1 { margin: 0 0 4px; font-size: 22px; line-height: 1.2; letter-spacing: -0.02em; }
+  .hero-sub { margin: 0; font-size: 14px; color: var(--text-muted); }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    text-decoration: none; cursor: pointer; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-family: inherit;
+  }
+  .btn:hover { background: var(--surface-soft); }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: #115e59; border-color: #115e59; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .stat { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .stat-val { font-size: 20px; font-weight: 800; line-height: 1.1; margin-bottom: 2px; }
+  .stat-lbl { font-size: 12px; color: var(--text-muted); }
+  .toolbar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); margin-bottom: 18px; }
+  .search-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .search-input { flex: 1 1 240px; padding: 11px 14px; font-size: 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-family: inherit; color: var(--text); background: #fff; }
+  .search-input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface-soft); }
+  .seg button { border: none; background: transparent; padding: 9px 12px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); cursor: pointer; font-family: inherit; }
+  .seg button.active { background: var(--text); color: #fff; }
+  .filter-block { margin-bottom: 10px; }
+  .filter-block:last-child { margin-bottom: 0; }
+  .filter-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .chip:hover { background: var(--surface-soft); }
+  .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .results-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 13px; color: var(--text-muted); }
+  .reset-link { border: none; background: none; color: var(--accent); font-weight: 600; font-size: 13px; cursor: pointer; padding: 0; font-family: inherit; }
+  .cat-section { margin-bottom: 24px; }
+  .cat-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; border-radius: 10px; margin-bottom: 12px;
+    border-left: 4px solid var(--cat-accent); background: var(--cat-bg);
+    border-top: 1px solid var(--cat-border); border-right: 1px solid var(--cat-border); border-bottom: 1px solid var(--cat-border);
+  }
+  .cat-title { margin: 0; font-size: 16px; font-weight: 800; color: var(--cat-accent); }
+  .cat-count { font-size: 12px; font-weight: 700; color: var(--cat-accent); opacity: 0.85; }
+  .cards { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .drug-card {
+    background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--cat-accent);
+    border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow);
+    break-inside: avoid; page-break-inside: avoid;
+  }
+  .drug-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .drug-name { margin: 0 0 3px; font-size: 17px; font-weight: 800; line-height: 1.25; }
+  .drug-sub { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .badge { display: inline-block; padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .badge-rx { background: #fee2e2; color: #991b1b; }
+  .badge-otc { background: #dcfce7; color: #166534; }
+  .badge-exp { background: #f1f5f9; color: #334155; }
+  .badge-exp-check { background: #fef3c7; color: #92400e; }
+  .toggle-card-btn { display: none; margin-top: 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-soft); font-size: 12px; font-weight: 600; color: var(--text); cursor: pointer; font-family: inherit; }
+  body.compact-mode .drug-body { display: none; }
+  body.compact-mode .drug-card.expanded .drug-body { display: block; margin-top: 12px; }
+  body.compact-mode .toggle-card-btn { display: inline-block; }
+  .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+  .metric { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 9px; padding: 8px 11px; }
+  .metric-k { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 2px; }
+  .metric-v { font-size: 13.5px; font-weight: 700; color: var(--text); }
+  .sec { margin-bottom: 10px; }
+  .sec-k { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 3px; }
+  .sec-v { margin: 0; font-size: 13.8px; color: var(--text); }
+  .warn-box { background: #fffbeb; border: 1px solid #fde68a; border-left: 3.5px solid #d97706; border-radius: 9px; padding: 10px 12px; margin-bottom: 10px; }
+  .warn-box .sec-k { color: #92400e; }
+  .warn-box .sec-v { color: #78350f; font-size: 13.5px; }
+  .compat-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .ctag { padding: 4px 9px; border-radius: 7px; font-size: 12px; font-weight: 600; }
+  .ctag-no { background: #fee2e2; color: #991b1b; }
+  .ctag-warn { background: #fef3c7; color: #92400e; }
+  .ctag-gap { background: #dbeafe; color: #1e40af; }
+  .ctag-ok { background: #dcfce7; color: #166534; }
+  .ctag-info { background: #f1f5f9; color: #334155; }
+  .rules-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); margin-top: 22px; break-inside: avoid; page-break-inside: avoid; }
+  .rules-card h2 { margin: 0 0 12px; font-size: 18px; }
+  .rules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .rule-item { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 13px; }
+  .rule-num { display: inline-block; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; margin-right: 6px; }
+  .rule-item strong { display: block; margin-bottom: 5px; font-size: 13.5px; }
+  .empty-state { text-align: center; padding: 36px 20px; background: var(--surface); border: 1px dashed #cbd5e1; border-radius: var(--radius); color: var(--text-muted); }
+  .disclaimer { font-size: 12px; color: var(--text-muted); margin-top: 14px; line-height: 1.45; }
+  @media (max-width: 640px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .metrics { grid-template-columns: 1fr; }
+    .hero { padding: 14px 16px; }
+    .hero h1 { font-size: 19px; }
+    .drug-card { padding: 14px; }
+  }
+  @media print {
+    @page { size: A4 portrait; margin: 10mm; }
+    body { background: #fff; font-size: 11px; }
+    .wrap { max-width: 100%; padding: 0; }
+    .no-print { display: none !important; }
+    .hero, .drug-card, .rules-card { box-shadow: none; border-color: #cbd5e1; }
+    body.compact-mode .drug-body { display: block !important; }
+    .toggle-card-btn { display: none !important; }
+    .cat-header, .badge, .warn-box, .ctag, .rule-num { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="hero-kicker">Домашняя аптечка • Автономная версия</div>
+        <h1>Справочник домашней аптечки</h1>
+        <p class="hero-sub">Подробные инструкции по 13 препаратам (15 блистеров) с разбивкой по категориям.</p>
+      </div>
+      <div class="hero-actions no-print">
+        <a class="btn" href="compatibility.html">Карта совместимости</a>
+        <button class="btn btn-primary" type="button" id="printBtn">Распечатать A4</button>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-val">13</div>
+        <div class="stat-lbl">Препаратов (15 блистеров)</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val" style="color:#15803d;">8</div>
+        <div class="stat-lbl">Без рецепта</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val" style="color:#dc2626;">5</div>
+        <div class="stat-lbl">По рецепту врача</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val" style="color:#0d9488;">3</div>
+        <div class="stat-lbl">Аналога дротаверина</div>
+      </div>
+    </div>
+  </header>
+
+  <section class="toolbar no-print">
+    <div class="search-row">
+      <input type="search" id="searchInput" class="search-input" placeholder="Поиск по названию, веществу или симптому (например: спина, изжога, голова)...">
+      <div class="seg" id="rxSeg" role="group" aria-label="Статус рецепта">
+        <button type="button" class="active" data-rx="all">Все</button>
+        <button type="button" data-rx="otc">Без рецепта</button>
+        <button type="button" data-rx="rx">По рецепту</button>
+      </div>
+      <div class="seg" id="viewSeg" role="group" aria-label="Режим просмотра">
+        <button type="button" class="active" data-view="full">Подробно</button>
+        <button type="button" data-view="compact">Компактно</button>
+      </div>
+    </div>
+
+    <div class="filter-block">
+      <div class="filter-label">Что беспокоит?</div>
+      <div class="chips" id="symptomChips">
+        <button type="button" class="chip" data-sym="живот">Живот / спазмы</button>
+        <button type="button" class="chip" data-sym="голова">Головная боль</button>
+        <button type="button" class="chip" data-sym="спина">Спина и суставы</button>
+        <button type="button" class="chip" data-sym="изжога">Изжога / желудок</button>
+        <button type="button" class="chip" data-sym="отравление">Отравление / вздутие</button>
+        <button type="button" class="chip" data-sym="стресс">Стресс / сон</button>
+        <button type="button" class="chip" data-sym="давление">Давление / отеки</button>
+      </div>
+    </div>
+
+    <div class="filter-block">
+      <div class="filter-label">Категория</div>
+      <div class="chips" id="catChips"></div>
+    </div>
+  </section>
+
+  <div class="results-bar no-print">
+    <span id="countText">Показано: 13 из 13 препаратов</span>
+    <button type="button" class="reset-link" id="resetBtn" style="display:none;">Сбросить фильтры</button>
+  </div>
+
+  <main id="guideContainer"></main>
+
+  <section class="rules-card">
+    <h2>Главные правила вашей аптечки</h2>
+    <div class="rules-grid">
+      <div class="rule-item">
+        <strong><span class="rule-num">1</span>Объедините 3 блистера дротаверина</strong>
+        Но-шпа 40 мг, Дротаверин «Органика» и Дротаверин Реневал содержат одно вещество. Сложите их вместе, чтобы не принимать одновременно.
+      </div>
+      <div class="rule-item">
+        <strong><span class="rule-num">2</span>Не совмещайте обезболивающие (НПВС)</strong>
+        Найз, Целекоксиб и Аскофен-П нельзя пить в один день вместе — это резко повышает риск поражения желудка, почек и печени.
+      </div>
+      <div class="rule-item">
+        <strong><span class="rule-num">3</span>Отделите рецептурные средства</strong>
+        Сложите Найз, Целекоксиб, Мидокалм Лонг, Мексидол и Диакарб в отдельный пакет с пометкой «По назначению врача».
+      </div>
+      <div class="rule-item">
+        <strong><span class="rule-num">4</span>Проверьте сроки и красные флаги</strong>
+        Уточните даты на блистерах с пометкой «Проверить». При острой давящей боли в груди, одышке или резкой нестерпимой боли в животе сразу вызывайте скорую.
+      </div>
+    </div>
+    <p class="disclaimer">
+      Справочник составлен для удобной бытовой ориентации в вашей домашней аптечке и не заменяет очную консультацию врача. Перед началом курса любого рецептурного препарата обязательно сверьтесь с официальной инструкцией и лечащим специалистом.
+    </p>
+  </section>
+</div>
+
+<script>
+const DRUGS = [{"id": "drotaverine", "short": "Но-шпа / Дротаверин", "name": "Но-шпа 40 мг / Дротаверин «Органика» / Дротаверин Реневал 40 мг", "substance": "Дротаверин 40 мг (3 блистера — полные аналоги)", "cat": "spasm", "rx": false, "expiry": "Но-шпа до 12.2027; «Органика» до 02.2028; Реневал — проверить", "expiryCheck": true, "food": "Независимо от еды", "maxDose": "6 таблеток (240 мг)", "symptoms": ["живот", "спазмы", "колики", "менструация", "голова"], "indications": "Спазмы гладкой мускулатуры: тянущие боли в животе, кишечные, желчные и почечные колики, менструальные боли, головная боль напряжения.", "dosage": "По 1–2 таблетки (40–80 мг) 2–3 раза в день, запивая водой. Все три блистера содержат одно и то же вещество — не принимать их вместе, чтобы не превысить суточную дозу.", "warnings": "Осторожно при пониженном артериальном давлении. Нельзя глушить резкую, острую боль в животе неизвестного происхождения — это может смазать симптомы аппендицита или «острого живота».", "compatTags": [{"type": "gap", "text": "Интервал 2 ч: Уголь, Ренни"}, {"type": "warn", "text": "Осторожно (давление): Мидокалм, Диакарб, Корвалол, Валидол"}, {"type": "info", "text": "3 блистера — дубликаты"}]}, {"id": "nise", "short": "Найз 100 мг", "name": "Найз 100 мг", "substance": "Нимесулид 100 мг (НПВС)", "cat": "pain", "rx": true, "expiry": "До 12.2028", "expiryCheck": false, "food": "Строго после еды", "maxDose": "2 таблетки (200 мг)", "symptoms": ["зубная боль", "спина", "суставы", "менструация", "воспаление", "боль"], "indications": "Острая боль и воспаление: зубная, суставная и мышечная боль, боли в спине, ушибы, растяжения, болезненные менструации.", "dosage": "По 1 таблетке (100 мг) 2 раза в сутки строго после еды, запивая водой. Принимать минимально коротким курсом.", "warnings": "Рецептурный препарат с ощутимой нагрузкой на печень и желудок. Нельзя при обострении язвы, тяжелых болезнях печени и почек, беременности. Запрещено сочетать с алкоголем, Целекоксибом и Аскофеном-П.", "compatTags": [{"type": "no", "text": "Нельзя: Целекоксиб, Аскофен-П"}, {"type": "gap", "text": "Интервал 2 ч: Уголь, Ренни"}, {"type": "ok", "text": "Защита желудка: Омепразол"}]}, {"id": "celecoxib", "short": "Целекоксиб 200 мг", "name": "Целекоксиб 200 мг", "substance": "Целекоксиб 200 мг, капсулы (селективный НПВС)", "cat": "pain", "rx": true, "expiry": "До 11.2027", "expiryCheck": false, "food": "Независимо от еды", "maxDose": "2 капсулы (400 мг)", "symptoms": ["спина", "суставы", "воспаление", "менструация", "боль"], "indications": "Боли и воспаление в суставах и позвоночнике (артриты, артрозы, острые боли в спине), первичная дисменорея (менструальная боль).", "dosage": "Только по назначению врача. Обычно по 1 капсуле (200 мг) 1–2 раза в сутки, глотать целиком, запивая водой.", "warnings": "Мягче действует на желудок, чем классические НПВС, но при долгом приеме требует осторожности со стороны сердца и сосудов. Противопоказан при аллергии на сульфаниламиды, аспириновой астме и язве. Нельзя совмещать с Найзом и Аскофеном-П.", "compatTags": [{"type": "no", "text": "Нельзя: Найз, Аскофен-П"}, {"type": "gap", "text": "Интервал 2 ч: Уголь, Ренни"}, {"type": "warn", "text": "Осторожно: Диакарб (почки/сульфаниламиды), Панангин"}]}, {"id": "askofen", "short": "Аскофен-П", "name": "Аскофен-П (200 мг + 40 мг + 200 мг)", "substance": "Ацетилсалициловая кислота 200 мг + парацетамол 200 мг + кофеин 40 мг", "cat": "pain", "rx": false, "expiry": "Проверить на блистере", "expiryCheck": true, "food": "Во время или после еды", "maxDose": "6 таблеток (не дольше 3–5 дней)", "symptoms": ["голова", "мигрень", "температура", "жар", "зубная боль", "низкое давление"], "indications": "Умеренная головная боль (особенно при пониженном давлении за счет кофеина), мигрень, зубная и мышечная боль, повышенная температура.", "dosage": "По 1–2 таблетки 2–3 раза в день во время или сразу после еды, с интервалом не менее 4 часов.", "warnings": "Кофеин может повысить давление и нарушить сон вечером. Нельзя детям до 15 лет (из-за аспирина), при язве, плохой свертываемости крови и беременности. Не сочетать с порошками от простуды (риск передозировки парацетамола), Найзом, Целекоксибом и Диакарбом.", "compatTags": [{"type": "no", "text": "Нельзя: Диакарб, Найз, Целекоксиб"}, {"type": "warn", "text": "Осторожно: Корвалол (печень), Мидокалм"}, {"type": "gap", "text": "Интервал 2 ч: Уголь, Ренни"}]}, {"id": "omeprazole", "short": "Омепразол 10 мг", "name": "Омепразол Реневал 10 мг", "substance": "Омепразол 10 мг, капсулы (уменьшенная дозировка)", "cat": "stomach", "rx": false, "expiry": "Проверить на блистере", "expiryCheck": true, "food": "Утром за 30 мин до еды", "maxDose": "2–4 капсулы (20–40 мг) по схеме", "symptoms": ["изжога", "желудок", "гастрит", "рефлюкс", "кислотность"], "indications": "Снижение выработки соляной кислоты при изжоге, рефлюксе, гастрите с повышенной кислотностью; защита слизистой желудка на фоне приема НПВС (например, Найза).", "dosage": "Обычно 1–2 капсулы (10–20 мг) 1 раз в день утром за 30 минут до еды. Капсулы глотать целиком, не раскусывать и не вскрывать.", "warnings": "Обратите внимание на дозировку: здесь 10 мг вместо стандартных 20 мг. Препарат не работает как «скорая помощь» за 5 минут — полный эффект развивается за 1–4 дня. Для быстрого разового снятия изжоги подойдет Ренни.", "compatTags": [{"type": "ok", "text": "Полезная защита при приеме Найза, Целекоксиба, Аскофена-П"}, {"type": "gap", "text": "Интервал 2 ч: Уголь, Ренни"}, {"type": "warn", "text": "Осторожно: Корвалол (снижает эффект)"}]}, {"id": "rennie", "short": "Ренни", "name": "Ренни (жевательные таблетки)", "substance": "Кальция карбонат 680 мг + магния карбонат 80 мг", "cat": "stomach", "rx": false, "expiry": "Проверить на блистере", "expiryCheck": true, "food": "При появлении симптомов", "maxDose": "11 таблеток в сутки", "symptoms": ["изжога", "отрыжка", "желудок", "тяжесть", "жжение"], "indications": "Быстрая нейтрализация избыточной кислоты при изжоге, кислой отрыжке, жжении или тяжести в области желудка.", "dosage": "1–2 таблетки разжевать или держать во рту до полного растворения (не глотать целиком). При необходимости повторить через 2 часа.", "warnings": "Мешает всасыванию большинства других лекарств — всегда выдерживайте интервал 1–2 часа до или после других таблеток. Осторожно при камнях в почках, повышенном кальции и почечной недостаточности.", "compatTags": [{"type": "gap", "text": "Интервал 1–2 ч со всеми таблетками внутрь"}, {"type": "ok", "text": "Валидол (под язык) — без системного конфликта"}]}, {"id": "charcoal", "short": "Уголь акт. 250 мг", "name": "Уголь активированный 250 мг", "substance": "Активированный уголь 250 мг (энтеросорбент)", "cat": "stomach", "rx": false, "expiry": "До 05.2028", "expiryCheck": false, "food": "За 1–2 ч до или после еды и лекарств", "maxDose": "По весу (до 20–30 г при отравлении)", "symptoms": ["отравление", "вздутие", "диарея", "живот", "газы"], "indications": "Пищевые отравления, вздутие живота, повышенное газообразование, легкое расстройство желудка и диарея.", "dosage": "При вздутии — обычно 4–8 таблеток 3–4 раза в день; при отравлении ориентируются на расчет 1 таблетка на 10 кг массы тела, лучше растолочь в воде и выпить взвесь.", "warnings": "Впитывает любые лекарства наравне с токсинами — обязателен интервал не менее 1,5–2 часов с любыми другими таблетками. Окрашивает стул в черный цвет (это норма). Нельзя при обострении язвы и подозрении на желудочно-кишечное кровотечение.", "compatTags": [{"type": "gap", "text": "Интервал минимум 1,5–2 ч со ВСЕМИ препаратами аптечки"}]}, {"id": "mydocalm", "short": "Мидокалм Лонг 450 мг", "name": "Мидокалм Лонг 450 мг", "substance": "Толперизон 450 мг, пролонгированное действие (миорелаксант)", "cat": "neuro", "rx": true, "expiry": "Произв. 02/2026, годен 01/2031 (сверить с коробкой)", "expiryCheck": true, "food": "Строго после еды", "maxDose": "1 таблетка (450 мг) в сутки", "symptoms": ["спина", "шея", "мышечный спазм", "прострел", "зажатость"], "indications": "Снятие болезненного спазма скелетных мышц: прострелы в пояснице, зажатость в шее и спине, состояния после травм и неврологических нарушений.", "dosage": "Строго по назначению врача. Это полная суточная доза: 1 таблетка 1 раз в день после еды (натощак почти не усваивается). Нельзя ломать, делить или разжевывать таблетку.", "warnings": "Может вызывать мышечную слабость, сонливость, головокружение и снижение давления — соблюдайте осторожность за рулем. Противопоказан при миастении.", "compatTags": [{"type": "ok", "text": "Частая врачебная связка с Найзом или Целекоксибом"}, {"type": "warn", "text": "Осторожно: Корвалол (сонливость), Но-шпа, Диакарб, Валидол"}, {"type": "gap", "text": "Интервал 2 ч: Уголь, Ренни"}]}, {"id": "mexidol", "short": "Мексидол 125 мг", "name": "Мексидол 125 мг", "substance": "Этилметилгидроксипиридина сукцинат 125 мг", "cat": "neuro", "rx": true, "expiry": "Проверить на блистере", "expiryCheck": true, "food": "Независимо от еды", "maxDose": "6 таблеток (750 мг)", "symptoms": ["стресс", "усталость", "астения", "сосуды", "тревога"], "indications": "По российской инструкции применяется курсами при нарушениях мозгового кровообращения, вегетативных расстройствах, повышенной тревожности и астении. В международной практике не имеет высокой доказательной базы, но широко назначается российскими неврологами.", "dosage": "По схеме врача: обычно 1–2 таблетки 3 раза в день курсом 2–6 недель с постепенной отменой в течение 2–3 дней.", "warnings": "Противопоказан при острой печеночной или почечной недостаточности, беременности и грудном вскармливании. Может усиливать действие седативных препаратов (в том числе Корвалола).", "compatTags": [{"type": "warn", "text": "Осторожно: Корвалол (усиление седативного эффекта)"}, {"type": "gap", "text": "Интервал 2 ч: Уголь, Ренни"}]}, {"id": "diacarb", "short": "Диакарб 250 мг", "name": "Диакарб 250 мг", "substance": "Ацетазоламид 250 мг (диуретик / ингибитор карбоангидразы)", "cat": "neuro", "rx": true, "expiry": "До середины 2027", "expiryCheck": false, "food": "Утром, независимо от еды", "maxDose": "Строго по схеме врача (обычно до 250–500 мг)", "symptoms": ["внутричерепное давление", "отеки", "давление", "голова"], "indications": "Снижение внутричерепного и внутриглазного давления, уменьшение отечного синдрома, отдельные схемы при глаукоме и профилактике горной болезни.", "dosage": "Строго по назначению врача — самостоятельно принимать нельзя. Обычно назначается утром и прерывистыми курсами (например, 3 дня прием, 1–2 дня перерыв), чтобы сохранить эффект и не нарушить баланс электролитов.", "warnings": "Активно выводит калий и магний, часто вызывает покалывание в пальцах и губах, слабость и учащенное мочеиспускание. Противопоказан при аллергии на сульфаниламиды, низком калии, тяжелых болезнях печени и почек. Категорически нельзя сочетать с Аскофеном-П (аспирином).", "compatTags": [{"type": "no", "text": "Критично нельзя: Аскофен-П (риск тяжелого ацидоза)"}, {"type": "ok", "text": "Правильная пара: Панангин (восполняет калий и магний)"}, {"type": "warn", "text": "Осторожно: Найз, Целекоксиб, Мидокалм, Корвалол"}]}, {"id": "panangin", "short": "Панангин", "name": "Панангин (158 мг + 140 мг)", "substance": "Калия аспарагинат 158 мг + магния аспарагинат 140 мг", "cat": "calm", "rx": false, "expiry": "Проверить на блистере", "expiryCheck": true, "food": "Строго после еды", "maxDose": "6 таблеток (по 2 таб. 3 раза в день)", "symptoms": ["судороги", "калий", "магний", "сердце", "поддержка к диакарбу"], "indications": "Восполнение дефицита калия и магния — в вашей аптечке служит парой к Диакарбу для компенсации потери электролитов. Также применяется как поддержка при мышечных судорогах и отдельных нарушениях ритма.", "dosage": "Обычно по 1–2 таблетки 3 раза в день после еды (кислая среда пустого желудка снижает усвоение препарата).", "warnings": "Нельзя при избытке калия или магния в крови, тяжелой почечной недостаточности и нарушениях сердечной проводимости (AV-блокада). При длительном приеме НПВС (Найз, Целекоксиб) без мочегонных уровень калия может повышаться.", "compatTags": [{"type": "ok", "text": "Правильная пара к Диакарбу"}, {"type": "warn", "text": "Осторожно при долгом курсе: Найз, Целекоксиб"}, {"type": "gap", "text": "Интервал 2 ч: Уголь, Ренни"}]}, {"id": "corvalol", "short": "Корвалол (таб.)", "name": "Корвалол (таблетки)", "substance": "Этилбромизовалерианат 8,20 мг + фенобарбитал 7,50 мг + масло мяты 0,58 мг", "cat": "calm", "rx": false, "expiry": "Проверить на блистере", "expiryCheck": true, "food": "До еды (запить или под язык)", "maxDose": "6 таблеток в сутки (только разово)", "symptoms": ["стресс", "сон", "бессонница", "тревога", "сердцебиение"], "indications": "Разовое успокоительное при сильном стрессе, раздражительности, трудностях с засыпанием и учащенном сердцебиении на нервной почве.", "dosage": "Только эпизодически: по 1–2 таблетки до еды, запить водой или рассосать под языком.", "warnings": "Содержит фенобарбитал (барбитурат): вызывает сонливость, тормозит реакцию, при регулярном приеме формирует зависимость. Нельзя садиться за руль — фенобарбитал долго выводится и определяется тестами ГИБДД. Несовместим с алкоголем и не лечит истинные болезни сердца.", "compatTags": [{"type": "warn", "text": "Осторожно: Мидокалм, Аскофен-П, Найз, Мексидол, Валидол, Омепразол"}, {"type": "gap", "text": "Интервал 2 ч: Уголь, Ренни"}]}, {"id": "validol", "short": "Валидол 60 мг", "name": "Валидол Реневал 60 мг", "substance": "Раствор левоментола в ментил изовалерате 60 мг", "cat": "calm", "rx": false, "expiry": "Проверить на блистере", "expiryCheck": true, "food": "Под язык до растворения", "maxDose": "По симптомам (обычно 2–4 таблетки)", "symptoms": ["стресс", "волнение", "укачивание", "тошнота", "сердце"], "indications": "Легкое успокаивающее и отвлекающее действие при волнении, неврозе, укачивании в транспорте, легких функциональных болях в области сердца на фоне стресса.", "dosage": "1 таблетку положить под язык и держать до полного растворения.", "warnings": "Критически важно: при острой давящей или жгучей боли за грудиной, одышке, холодном поте и отдаче боли в руку или челюсть Валидол не поможет — необходимо немедленно вызвать скорую помощь.", "compatTags": [{"type": "warn", "text": "Осторожно: Корвалол (дублирующий эффект), Но-шпа, Мидокалм"}, {"type": "gap", "text": "Интервал 2 ч: Уголь"}]}];
+const CATEGORIES = [{"id": "spasm", "title": "Спазмолитики", "accent": "#0d9488", "bg": "#f0fdfa", "border": "#99f6e4"}, {"id": "pain", "title": "Обезболивающие и противовоспалительные (НПВС)", "accent": "#dc2626", "bg": "#fef2f2", "border": "#fecaca"}, {"id": "stomach", "title": "Для желудка и пищеварения", "accent": "#15803d", "bg": "#f0fdf4", "border": "#bbf7d0"}, {"id": "neuro", "title": "Неврология, мышцы и давление", "accent": "#2563eb", "bg": "#eff6ff", "border": "#bfdbfe"}, {"id": "calm", "title": "Калий, магний и успокоительные", "accent": "#7c3aed", "bg": "#f5f3ff", "border": "#ddd6fe"}];
+
+const state = { query: "", cat: "all", rx: "all", symptom: "" };
+
+const catChips = document.getElementById("catChips");
+const container = document.getElementById("guideContainer");
+const searchInput = document.getElementById("searchInput");
+const countText = document.getElementById("countText");
+const resetBtn = document.getElementById("resetBtn");
+
+function initCatChips() {
+  let html = '<button type="button" class="chip active" data-cat="all">Все категории</button>';
+  CATEGORIES.forEach(c => {
+    html += '<button type="button" class="chip" data-cat="' + c.id + '">' + c.title + '</button>';
+  });
+  catChips.innerHTML = html;
+}
+
+function matches(d) {
+  if (state.cat !== "all" && d.cat !== state.cat) return false;
+  if (state.rx === "rx" && !d.rx) return false;
+  if (state.rx === "otc" && d.rx) return false;
+  if (state.symptom) {
+    const symHay = (d.symptoms.join(" ") + " " + d.indications).toLowerCase();
+    if (!symHay.includes(state.symptom.toLowerCase())) return false;
+  }
+  if (state.query) {
+    const q = state.query.toLowerCase();
+    const hay = [d.name, d.short, d.substance, d.indications, d.dosage, d.warnings, d.symptoms.join(" ")].join(" ").toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  return true;
+}
+
+function render() {
+  const filtered = DRUGS.filter(matches);
+  countText.textContent = "Показано: " + filtered.length + " из " + DRUGS.length + " препаратов";
+
+  const hasFilter = state.query || state.cat !== "all" || state.rx !== "all" || state.symptom;
+  resetBtn.style.display = hasFilter ? "inline" : "none";
+
+  if (!filtered.length) {
+    container.innerHTML = '<div class="empty-state"><strong>Ничего не найдено</strong><p>Попробуйте очистить поиск или сбросить фильтры.</p></div>';
+    return;
+  }
+
+  let html = "";
+  CATEGORIES.forEach(cat => {
+    const items = filtered.filter(d => d.cat === cat.id);
+    if (!items.length) return;
+
+    const plural = items.length === 1 ? "1 препарат" : (items.length < 5 ? items.length + " препарата" : items.length + " препаратов");
+
+    html += '<section class="cat-section" style="--cat-accent:' + cat.accent + ';--cat-bg:' + cat.bg + ';--cat-border:' + cat.border + ';">';
+    html += '<div class="cat-header"><h2 class="cat-title">' + cat.title + '</h2><span class="cat-count">' + plural + '</span></div>';
+    html += '<div class="cards">';
+
+    items.forEach(d => {
+      const rxBadge = d.rx
+        ? '<span class="badge badge-rx">По рецепту врача</span>'
+        : '<span class="badge badge-otc">Без рецепта</span>';
+      const expBadge = '<span class="badge ' + (d.expiryCheck ? 'badge-exp-check' : 'badge-exp') + '">Срок: ' + d.expiry + '</span>';
+      const tagsHtml = d.compatTags.map(t => '<span class="ctag ctag-' + t.type + '">' + t.text + '</span>').join("");
+
+      html +=
+        '<article class="drug-card">' +
+          '<div class="drug-head">' +
+            '<div>' +
+              '<h3 class="drug-name">' + d.name + '</h3>' +
+              '<div class="drug-sub">' + d.substance + '</div>' +
+            '</div>' +
+            '<div class="badges">' + rxBadge + expBadge + '</div>' +
+          '</div>' +
+          '<button type="button" class="toggle-card-btn">Показать инструкцию</button>' +
+          '<div class="drug-body">' +
+            '<div class="metrics">' +
+              '<div class="metric"><div class="metric-k">Прием и еда</div><div class="metric-v">' + d.food + '</div></div>' +
+              '<div class="metric"><div class="metric-k">Максимум в сутки</div><div class="metric-v">' + d.maxDose + '</div></div>' +
+            '</div>' +
+            '<div class="sec"><div class="sec-k">От чего помогает</div><p class="sec-v">' + d.indications + '</p></div>' +
+            '<div class="sec"><div class="sec-k">Как принимать (взрослым)</div><p class="sec-v">' + d.dosage + '</p></div>' +
+            '<div class="warn-box"><div class="sec-k">Ограничения и красные флаги</div><p class="sec-v">' + d.warnings + '</p></div>' +
+            '<div class="sec" style="margin-bottom:0;"><div class="sec-k">Совместимость в вашей аптечке</div><div class="compat-tags">' + tagsHtml + '</div></div>' +
+          '</div>' +
+        '</article>';
+    });
+
+    html += '</div></section>';
+  });
+
+  container.innerHTML = html;
+}
+
+searchInput.addEventListener("input", (e) => {
+  state.query = e.target.value.trim();
+  render();
+});
+
+catChips.addEventListener("click", (e) => {
+  const btn = e.target.closest(".chip");
+  if (!btn) return;
+  catChips.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+  btn.classList.add("active");
+  state.cat = btn.dataset.cat;
+  render();
+});
+
+document.getElementById("symptomChips").addEventListener("click", (e) => {
+  const btn = e.target.closest(".chip");
+  if (!btn) return;
+  const wasActive = btn.classList.contains("active");
+  document.querySelectorAll("#symptomChips .chip").forEach(c => c.classList.remove("active"));
+  if (wasActive) {
+    state.symptom = "";
+  } else {
+    btn.classList.add("active");
+    state.symptom = btn.dataset.sym;
+  }
+  render();
+});
+
+document.getElementById("rxSeg").addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  document.querySelectorAll("#rxSeg button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  state.rx = btn.dataset.rx;
+  render();
+});
+
+document.getElementById("viewSeg").addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  document.querySelectorAll("#viewSeg button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  if (btn.dataset.view === "compact") {
+    document.body.classList.add("compact-mode");
+  } else {
+    document.body.classList.remove("compact-mode");
+  }
+});
+
+container.addEventListener("click", (e) => {
+  const btn = e.target.closest(".toggle-card-btn");
+  if (!btn) return;
+  const card = btn.closest(".drug-card");
+  card.classList.toggle("expanded");
+  btn.textContent = card.classList.contains("expanded") ? "Скрыть инструкцию" : "Показать инструкцию";
+});
+
+resetBtn.addEventListener("click", () => {
+  state.query = "";
+  state.cat = "all";
+  state.rx = "all";
+  state.symptom = "";
+  searchInput.value = "";
+  catChips.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.cat === "all"));
+  document.querySelectorAll("#symptomChips .chip").forEach(c => c.classList.remove("active"));
+  document.querySelectorAll("#rxSeg button").forEach(b => b.classList.toggle("active", b.dataset.rx === "all"));
+  render();
+});
+
+let savedState = null;
+function prepareFullPrint() {
+  savedState = { ...state };
+  state.query = "";
+  state.cat = "all";
+  state.rx = "all";
+  state.symptom = "";
+  render();
+}
+function restoreAfterPrint() {
+  if (!savedState) return;
+  Object.assign(state, savedState);
+  savedState = null;
+  render();
+}
+
+window.addEventListener("beforeprint", prepareFullPrint);
+window.addEventListener("afterprint", restoreAfterPrint);
+document.getElementById("printBtn").addEventListener("click", () => {
+  prepareFullPrint();
+  setTimeout(() => {
+    window.print();
+  }, 50);
+});
+
+initCatChips();
+render();
+</script>
+</body>
+</html>
